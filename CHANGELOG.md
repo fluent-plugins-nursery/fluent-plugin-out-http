@@ -1,4 +1,13 @@
 # Changelog
+## 1.4.0
+* Drop support for Ruby older than 3.2 (#92)
+* Replace yajl-ruby with the json gem (#88)
+* Send the intermediate certificates of client_cert_path (#95)
+* Fix broken requests with a gzip-compressed buffer, a regression in 1.3.5 (#96)
+* Expand endpoint_url placeholders for every chunk (#97)
+* Honor NO_PROXY when a proxy environment variable is set (#98)
+* Fix empty text bodies and double-encoded JSON for formatted records (#99)
+
 ## 1.3.5
 * Mask authentication bearer token in logs
 * Avoid unnecessary gzip decompression and recompression
