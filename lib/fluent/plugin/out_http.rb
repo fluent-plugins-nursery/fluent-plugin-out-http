@@ -309,7 +309,8 @@ class Fluent::Plugin::HTTPOutput < Fluent::Plugin::Output
                 # example CGI_HTTP_PROXY). Through a proxy it needs the
                 # bracketed IPv6 host for the CONNECT request, but a direct
                 # connection needs the bare address for name resolution.
-                host = URI::HTTP.build(host: uri.host, port: uri.port).find_proxy ? uri.host : uri.hostname
+                host = uri.hostname
+                host = uri.host if host != uri.host && Net::HTTP.new(uri.host, uri.port).proxy?
                 Net::HTTP.start(host, uri.port, **http_opts(uri)) {|http| http.request(req) }
               end
       end
