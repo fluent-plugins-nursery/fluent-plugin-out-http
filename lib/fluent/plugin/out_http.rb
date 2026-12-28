@@ -96,6 +96,9 @@ class Fluent::Plugin::HTTPOutput < Fluent::Plugin::Output
     end
 
     if @bulk_request
+      if @formatter_config
+        log.warn "<format> is not used with bulk_request true. Events are sent as JSON lines."
+      end
       class << self
         alias_method :format, :bulk_request_format
       end

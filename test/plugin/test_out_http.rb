@@ -285,6 +285,26 @@ class HTTPOutputTest < HTTPOutputTestBase
     assert_equal :json, d.instance.serializer
   end
 
+  test 'warn that <format> is not used with bulk_request' do
+    d = create_driver CONFIG + %[
+      buffered true
+      bulk_request true
+      <format>
+        @type single_value
+      </format>
+    ]
+    assert_true d.logs.any? { |line| line.include?("<format> is not used with bulk_request true") }
+  end
+
+  test 'no warning about <format> without bulk_request' do
+    d = create_driver CONFIG + %[
+      <format>
+        @type single_value
+      </format>
+    ]
+    assert_false d.logs.any? { |line| line.include?("<format> is not used with bulk_request true") }
+  end
+
   test 'lack of tag in chunk_keys' do
     assert_raise_message(/'tag' in chunk_keys is required./) do
       create_driver(Fluent::Config::Element.new(

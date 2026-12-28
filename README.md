@@ -67,6 +67,7 @@ Or, specify appropriate `recoverable_status_codes` parameter.
 To send events with bulk_request, you should specify `bulk_request` as `true`
 Note that when this parameter as `true`, Fluentd always send events as `application/x-ndjson`.
 Currently, `application/x-ndjson` is only supported MIME type for bulk_request.
+A `<format>` section is not used with `bulk_request true`, and Fluentd logs a warning at startup when the configuration has one.
 
 Requests go through the proxy set in the `HTTPS_PROXY`, `HTTP_PROXY`, `http_proxy`
 or `https_proxy` environment variable (the first one set is used for every endpoint).
