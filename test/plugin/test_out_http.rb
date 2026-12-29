@@ -296,6 +296,24 @@ class HTTPOutputTest < HTTPOutputTestBase
     assert_true d.logs.any? { |line| line.include?("<format> is not used with bulk_request true") }
   end
 
+  test 'no warning about <format> with bulk_request and only timezone' do
+    d = create_driver CONFIG + %[
+      buffered true
+      bulk_request true
+      timezone +0900
+    ]
+    assert_false d.logs.any? { |line| line.include?("<format> is not used with bulk_request true") }
+  end
+
+  test 'warn that old style format is not used with bulk_request' do
+    d = create_driver CONFIG + %[
+      buffered true
+      bulk_request true
+      format single_value
+    ]
+    assert_true d.logs.any? { |line| line.include?("<format> is not used with bulk_request true") }
+  end
+
   test 'no warning about <format> without bulk_request' do
     d = create_driver CONFIG + %[
       <format>
