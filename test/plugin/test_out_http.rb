@@ -921,6 +921,37 @@ class HTTPOutputTest < HTTPOutputTestBase
     end
   end
 
+  def test_emit_json_ipv6_endpoint_without_proxy
+    with_proxy_env({}) do
+      d = create_driver %[
+        endpoint_url http://[::1]:#{self.class.port}/api/
+        serializer json
+      ]
+      mock(Net::HTTP).start("::1", self.class.port, use_ssl: false) { Net::HTTPOK.new("1.1", "200", "OK") }
+      d.run(default_tag: "test.metrics") do
+        d.feed({ "field1" => 50 })
+      end
+    end
+  end
+
+  data(
+    'underscore host' => ['my_service', 'http://my_service:9880/api/'],
+    'empty host' => ['', 'http://:9880/api/'],
+  )
+  def test_emit_json_non_ipv6_host_without_proxy(data)
+    host, endpoint_url = data
+    with_proxy_env({}) do
+      d = create_driver %[
+        endpoint_url #{endpoint_url}
+        serializer json
+      ]
+      mock(Net::HTTP).start(host, 9880, use_ssl: false) { Net::HTTPOK.new("1.1", "200", "OK") }
+      d.run(default_tag: "test.metrics") do
+        d.feed({ "field1" => 50 })
+      end
+    end
+  end
+
   def test_emit_json_keeps_brackets_in_connect_for_cgi_http_proxy
     proxy = TCPServer.new("127.0.0.1", 0)
     request_line = nil

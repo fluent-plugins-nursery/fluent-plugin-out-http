@@ -311,7 +311,13 @@ class Fluent::Plugin::HTTPOutput < Fluent::Plugin::Output
         res = if proxy
                 Net::HTTP.start(uri.hostname, uri.port, nil, **http_opts(uri)) {|http| http.request(req) }
               else
-                Net::HTTP.start(uri.host, uri.port, **http_opts(uri)) {|http| http.request(req) }
+                # Net::HTTP may still find a proxy in the environment (for
+                # example CGI_HTTP_PROXY). Through a proxy it needs the
+                # bracketed IPv6 host for the CONNECT request, but a direct
+                # connection needs the bare address for name resolution.
+                host = uri.hostname
+                host = uri.host if host != uri.host && Net::HTTP.new(uri.host, uri.port).proxy?
+                Net::HTTP.start(host, uri.port, **http_opts(uri)) {|http| http.request(req) }
               end
       end
 
