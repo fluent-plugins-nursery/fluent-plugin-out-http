@@ -770,6 +770,7 @@ class HTTPOutputTest < HTTPOutputTestBase
       d.feed({ "field1" => 70 })
     end
     assert_equal([[{ "field1" => 50 }], [{ "field1" => 70 }]], @posts.map { |post| post[:x_ndjson] })
+    assert_equal(extra_config.empty? ? nil : 'gzip', @headers['content-encoding'])
   end
 
   def test_emit_raw
