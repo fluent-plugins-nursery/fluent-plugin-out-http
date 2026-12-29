@@ -720,8 +720,20 @@ class HTTPOutputTest < HTTPOutputTestBase
     d = create_driver CONFIG_JSON
     d.run(default_tag: 'test.metrics') do
       d.feed({ "message" => "日本語".encode("Shift_JIS") })
+      d.feed({ "message" => "\x81\xad".dup.force_encoding("Windows-31J") })
     end
-    assert_equal({ "message" => "日本語" }, @posts[0][:json])
+    expected = [{ "message" => "日本語" }, { "message" => "\u{fffd}" }]
+    assert_equal expected, @posts.map { |post| post[:json] }
+  end
+
+  def test_emit_json_with_too_deep_record
+    d = create_driver CONFIG_JSON
+    record = 10_000.times.inject("x") { |value, _| { "a" => value } }
+    assert_raise(JSON::NestingError) do
+      d.run(default_tag: 'test.metrics') do
+        d.feed(record)
+      end
+    end
   end
 
   def test_emit_text

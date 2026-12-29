@@ -178,12 +178,16 @@ class Fluent::Plugin::HTTPOutput < Fluent::Plugin::Output
 
   # in_tail emits ASCII-8BIT strings unless encoding is set. JSON.generate
   # raises for non-ASCII ones, or warns each time, depending on the json version.
-  def to_utf8(value)
+  def to_utf8(value, depth = 0)
+    # JSON.generate has the same limit, but without this one a deep record
+    # would raise SystemStackError here first and stop the worker.
+    raise JSON::NestingError, "nesting of #{depth} is too deep" if depth > 100
+
     case value
     when Hash
-      value.to_h { |k, v| [to_utf8(k), to_utf8(v)] }
+      value.to_h { |k, v| [k.is_a?(String) ? to_utf8(k) : k, to_utf8(v, depth + 1)] }
     when Array
-      value.map { |v| to_utf8(v) }
+      value.map { |v| to_utf8(v, depth + 1) }
     when String
       value = value.dup.force_encoding(Encoding::UTF_8) if value.encoding == Encoding::BINARY
       value.encode(Encoding::UTF_8, invalid: :replace, undef: :replace)
