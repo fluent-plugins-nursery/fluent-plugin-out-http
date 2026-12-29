@@ -171,9 +171,25 @@ class Fluent::Plugin::HTTPOutput < Fluent::Plugin::Output
   def set_json_body(req, data)
     # Check the constant instead of requiring formatter_json. The require would
     # replace a json formatter that a user registers from a plugin directory.
-    req.body = data.is_a?(String) && defined?(Fluent::Plugin::JSONFormatter) && @formatter.is_a?(Fluent::Plugin::JSONFormatter) ? data : JSON.generate(data)
+    req.body = data.is_a?(String) && defined?(Fluent::Plugin::JSONFormatter) && @formatter.is_a?(Fluent::Plugin::JSONFormatter) ? data : JSON.generate(to_utf8(data))
     req['Content-Type'] = 'application/json'
     compress_body(req, req.body)
+  end
+
+  # in_tail emits ASCII-8BIT strings unless encoding is set. JSON.generate
+  # raises for non-ASCII ones, or warns each time, depending on the json version.
+  def to_utf8(value)
+    case value
+    when Hash
+      value.to_h { |k, v| [to_utf8(k), to_utf8(v)] }
+    when Array
+      value.map { |v| to_utf8(v) }
+    when String
+      value = value.dup.force_encoding(Encoding::UTF_8) if value.encoding == Encoding::BINARY
+      value.encode(Encoding::UTF_8, invalid: :replace, undef: :replace)
+    else
+      value
+    end
   end
 
   def set_text_body(req, data)
