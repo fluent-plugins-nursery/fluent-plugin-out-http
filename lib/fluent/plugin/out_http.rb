@@ -78,6 +78,9 @@ class Fluent::Plugin::HTTPOutput < Fluent::Plugin::Output
   end
 
   def configure(conf)
+    # Check before the conversion, which adds <format> for top-level parameters such as timezone.
+    # Keep this order: has_key? marks 'format' as used.
+    format_configured = !conf.elements('format').empty? || conf.has_key?('format')
     compat_parameters_convert(conf, :buffer, :formatter)
     super
 
@@ -96,6 +99,9 @@ class Fluent::Plugin::HTTPOutput < Fluent::Plugin::Output
     end
 
     if @bulk_request
+      if format_configured
+        log.warn "<format> is not used with bulk_request true. Events are sent as JSON lines."
+      end
       class << self
         alias_method :format, :bulk_request_format
       end
