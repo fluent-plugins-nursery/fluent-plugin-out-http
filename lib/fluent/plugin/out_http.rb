@@ -330,7 +330,7 @@ class Fluent::Plugin::HTTPOutput < Fluent::Plugin::Output
   end # end send_request
 
   def handle_record(tag, time, record, url = nil)
-    if @formatter_config
+    if @formatter_config || @bulk_request
       record = @formatter.format(tag, time, record)
     end
     req, uri = create_request(tag, time, record, url)

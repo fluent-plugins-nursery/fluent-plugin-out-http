@@ -762,6 +762,16 @@ class HTTPOutputTest < HTTPOutputTestBase
     assert_equal "42\n", @posts[1][:json]
   end
 
+  data('without compression' => '', 'with compression' => 'compress_request true')
+  def test_emit_x_ndjson_without_buffer(extra_config)
+    d = create_driver CONFIG_JSON + %[bulk_request true\n#{extra_config}]
+    d.run(default_tag: 'test.metrics') do
+      d.feed({ "field1" => 50 })
+      d.feed({ "field1" => 70 })
+    end
+    assert_equal([[{ "field1" => 50 }], [{ "field1" => 70 }]], @posts.map { |post| post[:x_ndjson] })
+  end
+
   def test_emit_raw
     binary_string = "\xe3\x81\x82"
     d = create_driver CONFIG_RAW + %[format msgpack]
