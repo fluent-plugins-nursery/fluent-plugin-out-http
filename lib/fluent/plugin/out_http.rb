@@ -301,9 +301,11 @@ class Fluent::Plugin::HTTPOutput < Fluent::Plugin::Output
 
       if (proxy = proxies) && !no_proxy?(uri)
         proxy_uri = URI.parse(proxy)
+        # Reserved characters are percent encoded in the URL
+        proxy_user, proxy_password = [proxy_uri.user, proxy_uri.password].map {|v| v && URI.decode_uri_component(v) }
 
         res = Net::HTTP.start(uri.host, uri.port,
-                              proxy_uri.host, proxy_uri.port, proxy_uri.user, proxy_uri.password,
+                              proxy_uri.host, proxy_uri.port, proxy_user, proxy_password,
                               **http_opts(uri)) {|http| http.request(req) }
       else
         # With a proxy variable set, nil keeps Net::HTTP from reading the

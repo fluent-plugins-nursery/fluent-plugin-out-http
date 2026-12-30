@@ -894,6 +894,43 @@ class HTTPOutputTest < HTTPOutputTestBase
     assert_equal 0, @requests
   end
 
+  data(
+    'encoded credentials' => ['alice%40corp:p%40ss%3A+1', 'alice@corp:p@ss:+1'],
+    'plain credentials' => ['alice:secret', 'alice:secret'],
+    'user name only' => ['alice%40corp', 'alice@corp:'],
+    'no credentials' => [nil, nil],
+  )
+  def test_emit_json_decodes_proxy_credentials(data)
+    userinfo, expected = data
+    proxy = TCPServer.new("127.0.0.1", 0)
+    headers = []
+    thread = Thread.new do
+      client = proxy.accept
+      while (line = client.gets) && line != "\r\n"
+        headers << line.chomp
+      end
+      client.write("HTTP/1.1 200 OK\r\nContent-Length: 0\r\nConnection: close\r\n\r\n")
+      client.close
+    end
+    env = { "HTTP_PROXY" => "http://#{userinfo && "#{userinfo}@"}127.0.0.1:#{proxy.addr[1]}" }
+    with_proxy_env(env) do
+      d = create_driver %[
+        endpoint_url http://example.com/api/
+        serializer json
+      ]
+      d.run(default_tag: "test.metrics") do
+        d.feed({ "field1" => 50 })
+      end
+    end
+    thread.join(5)
+
+    assert_equal "POST http://example.com/api/ HTTP/1.1", headers.first
+    authorization = headers.find { |h| h.downcase.start_with?("proxy-authorization:") }
+    assert_equal expected, authorization && authorization.split(" ").last.unpack1("m")
+  ensure
+    proxy&.close
+  end
+
   def test_emit_json_bypasses_env_proxy_for_wildcard
     env = { "http_proxy" => "http://127.0.0.1:#{self.class.port - 1}", "NO_PROXY" => "*" }
     with_proxy_env(env) do
