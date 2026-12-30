@@ -734,6 +734,46 @@ class HTTPOutputTest < HTTPOutputTestBase
     assert_nil record[:auth]
   end
 
+  data('without buffer' => '', 'with buffer' => 'buffered true')
+  def test_emit_json_with_ascii_8bit_strings(extra_config)
+    d = create_driver CONFIG_JSON + extra_config
+    d.run(default_tag: 'test.metrics') do
+      d.feed({ "message" => "日本語".b })
+      d.feed({ "キー".b => [{ "nested" => "日本語".b }] })
+      d.feed({ "message" => "a\xffb".b })
+      d.feed({ "message" => "a\xffb" })
+      d.feed({ "message" => "last" })
+    end
+    expected = [
+      { "message" => "日本語" },
+      { "キー" => [{ "nested" => "日本語" }] },
+      { "message" => "a\u{fffd}b" },
+      { "message" => "a\u{fffd}b" },
+      { "message" => "last" },
+    ]
+    assert_equal(expected, @posts.map { |post| post[:json] })
+  end
+
+  def test_emit_json_with_non_utf8_encoding
+    d = create_driver CONFIG_JSON
+    d.run(default_tag: 'test.metrics') do
+      d.feed({ "message" => "日本語".encode("Shift_JIS") })
+      d.feed({ "message" => "\x81\xad".dup.force_encoding("Windows-31J") })
+    end
+    expected = [{ "message" => "日本語" }, { "message" => "\u{fffd}" }]
+    assert_equal expected, @posts.map { |post| post[:json] }
+  end
+
+  def test_emit_json_with_too_deep_record
+    d = create_driver CONFIG_JSON
+    record = 10_000.times.inject("x") { |value, _| { "a" => value } }
+    assert_raise(JSON::NestingError) do
+      d.run(default_tag: 'test.metrics') do
+        d.feed(record)
+      end
+    end
+  end
+
   def test_emit_text
     binary_string = "\xe3\x81\x82"
     d = create_driver CONFIG_TEXT
@@ -798,6 +838,18 @@ class HTTPOutputTest < HTTPOutputTestBase
     assert_equal 2, @posts.size
     assert_equal "hello\n", @posts[0][:json]
     assert_equal "42\n", @posts[1][:json]
+  end
+
+  def test_emit_json_with_non_json_format_section_and_ascii_8bit_string
+    d = create_driver CONFIG_JSON + %[
+      <format>
+        @type single_value
+      </format>
+    ]
+    d.run(default_tag: 'test.metrics') do
+      d.feed({ "message" => "日本語".b })
+    end
+    assert_equal ["日本語\n"], @posts.map { |post| post[:json] }
   end
 
   data('without compression' => '', 'with compression' => 'compress_request true')
