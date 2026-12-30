@@ -23,7 +23,6 @@ jobs:
           - ruby: head
         os:
           - ubuntu-latest
-          - macOS-latest
     name: Ruby ${{ matrix.ruby }} unit testing on ${{ matrix.os }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
